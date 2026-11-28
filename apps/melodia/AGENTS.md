@@ -39,6 +39,8 @@ Os testes ficam em `tests/` (Vitest + React Testing Library, configurados em `vi
 
 Não existe script `auth:generate`: ao alterar plugins do Better Auth, atualize manualmente as tabelas de autenticação em `src/db/schemas.ts` e gere uma migration. `bun run typecheck` e `bun run test` passam hoje; `bun run lint` falha por incompatibilidade entre `typescript-eslint@8` e TypeScript 7 (veja o checklist).
 
+Em checkout limpo, rode `bunx next typegen` antes de `bun run typecheck`: `PageProps` e `LayoutProps` são tipos globais gerados pelo Next em `.next/types` e, sem eles, o `tsc` falha com TS2304. O workflow de CI já faz essa etapa.
+
 ## Estrutura
 
 ```

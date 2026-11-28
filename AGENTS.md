@@ -43,7 +43,7 @@ Pipeline em `turbo.json`: `build` depende de `^build` e cacheia `.next/**` (exce
 
 **Importante:** o Turbo só executa tarefas declaradas em `turbo.json` e scripts existentes no `package.json`. Hoje `bun run check-types` na raiz não executa nada (nenhum workspace define `check-types`), e `bunx turbo run typecheck --filter=melodia` falha porque `typecheck` não é uma task do Turbo. Para checar tipos do app, rode `bun run typecheck` dentro de `apps/melodia`.
 
-O CI em `.github/workflows/tests.yml` segue esse mesmo caminho: `bun install --frozen-lockfile`, `bun run test` na raiz (Turbo/Vitest) e `bun run typecheck` em `apps/melodia`, em pushes e PRs para `main`. O `lint` não roda no CI por causa da incompatibilidade conhecida do toolchain.
+O CI em `.github/workflows/tests.yml` segue esse mesmo caminho: `bun install --frozen-lockfile`, `bun run test` na raiz (Turbo/Vitest) e `bun run typecheck` em `apps/melodia`, com `bunx next typegen` antes do `tsc` (sem `.next/types`, `PageProps` e `LayoutProps` geram TS2304). O `lint` não roda no CI por causa da incompatibilidade conhecida do toolchain.
 
 ## Estrutura
 

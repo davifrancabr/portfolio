@@ -34,6 +34,11 @@ jobs:
       - name: Run tests
         run: bun run test
 
+      - name: Generate Next.js route types
+        # PageProps/LayoutProps são globais gerados pelo Next; sem eles o tsc falha com TS2304.
+        run: bunx next typegen
+        working-directory: apps/melodia
+
       - name: Typecheck Melodia
         # `typecheck` ainda não é uma task do Turbo; chame o script do workspace.
         run: bun run typecheck

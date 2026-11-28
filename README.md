@@ -94,7 +94,7 @@ Para atuar em um workspace específico, use `--filter` com o nome do pacote, por
 
 ### Integração contínua
 
-O workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) roda em pushes e pull requests para `main` (e pode ser disparado manualmente). Ele instala as dependências com `bun install --frozen-lockfile`, executa `bun run test` (Vitest via Turborepo) e `bun run typecheck` do Melodia. Execuções novas no mesmo ref cancelam as anteriores. O `lint` fica de fora até a incompatibilidade do toolchain ser resolvida.
+O workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) roda em pushes e pull requests para `main` (e pode ser disparado manualmente). Ele instala as dependências com `bun install --frozen-lockfile`, executa `bun run test` (Vitest via Turborepo), roda `bunx next typegen` para gerar os tipos globais de rota (`PageProps`/`LayoutProps`) e só então `bun run typecheck` do Melodia. Execuções novas no mesmo ref cancelam as anteriores. O `lint` fica de fora até a incompatibilidade do toolchain ser resolvida.
 
 ## Princípios
 
