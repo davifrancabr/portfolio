@@ -14,52 +14,66 @@ App de streaming de músicas. Este arquivo orienta agentes de código (e humanos
 
 ## Stack
 
-- **Next.js 16** (App Router, React 19, TypeScript estrito)
+- **Next.js 16** (App Router, React 19, TypeScript estrito, React Compiler)
 - **PostgreSQL** + **Drizzle ORM** (`drizzle-orm`, `drizzle-kit`)
-- **Better Auth** (e-mail/senha)
+- **Better Auth** (e-mail/senha e plugin `admin`)
+- **UI e estado:** Tailwind CSS 4, shadcn/ui (`@base-ui/react`), Zustand
 
 ## Comandos
 
 ```bash
-npm run dev           # servidor de desenvolvimento
-npm run typecheck     # tsc --noEmit (rode antes de finalizar uma tarefa)
-npm run lint
-npm run db:generate   # gera migration a partir do schema
-npm run db:migrate    # aplica migrations
-npm run db:push       # só em dev local, nunca em produção
-npm run db:studio
-npm run auth:generate # regenera src/db/schema/auth.ts após mudar plugins do Better Auth
+bun run dev           # servidor de desenvolvimento
+bun run build         # build de produção
+bun run start         # servidor de produção (após o build)
+bun run typecheck     # tsc --noEmit (rode antes de finalizar uma tarefa)
+bun run lint
+bun run test          # Vitest, execução única
+bun run test:watch    # Vitest em modo watch
+bun run db:generate   # gera migration a partir de src/db/schemas.ts
+bun run db:migrate    # aplica migrations
+bun run db:push       # só em dev local, nunca em produção
+bun run db:studio
 ```
+
+Os testes ficam em `tests/` (Vitest + React Testing Library, configurados em `vitest.config.mts`). Prefira testar lógica pura, stores e componentes interativos; para Server Components assíncronos, use testes de ponta a ponta.
+
+Não existe script `auth:generate`: ao alterar plugins do Better Auth, atualize manualmente as tabelas de autenticação em `src/db/schemas.ts` e gere uma migration. `bun run typecheck` e `bun run test` passam hoje; `bun run lint` falha por incompatibilidade entre `typescript-eslint@8` e TypeScript 7 (veja o checklist).
 
 ## Estrutura
 
 ```
 src/
 ├─ app/
-│  ├─ (auth)/login/        # entrada (telas públicas)
-│  ├─ (auth)/register/     # cadastro (telas públicas)
-│  ├─ (app)/docs/          # documentação de funcionalidades
-│  ├─ (app)/changelog/     # histórico de versões
-│  ├─ (app)/roadmap/       # fases e funcionalidades planejadas
-│  ├─ (app)/library/       # área logada
-│  └─ api/auth/[...all]/   # handler do Better Auth
-├─ components/             # UI reutilizável, sem regra de negócio
-├─ features/<domínio>/     # componentes + hooks por domínio (player, playlists...)
+│  ├─ (app)/                      # área principal (rota "/")
+│  │  ├─ (dashboard)/admin/      # painel administrativo
+│  │  ├─ (dashboard)/profile/    # perfil próprio e /profile/[slug]
+│  │  ├─ (docs)/docs/            # documentação de funcionalidades
+│  │  ├─ (docs)/changelog/       # histórico de versões
+│  │  ├─ (docs)/roadmap/         # fases e funcionalidades planejadas
+│  │  ├─ library/, playlist/     # placeholders
+│  │  ├─ search/                 # busca (placeholder)
+│  │  └─ settings/               # configurações (placeholder)
+│  ├─ (auth)/login|register/     # telas públicas de entrada
+│  └─ api/auth/[...all]/         # handler do Better Auth
+├─ components/                   # UI reutilizável, sem regra de negócio
+├─ features/<domínio>/           # componentes + hooks por domínio (player, perfil...)
 ├─ server/
-│  ├─ queries/             # leituras (Drizzle), somente servidor
-│  └─ actions/             # Server Actions (mutações)
+│  └─ queries/                   # leituras (Drizzle), somente servidor
 ├─ db/
-│  ├─ index.ts             # client Drizzle (singleton)
-│  └─ schema/              # auth.ts, music.ts, relations.ts
-├─ lib/                    # auth.ts, auth-client.ts, session.ts
-└─ proxy.ts                # redirecionamento otimista (Next 16; antes middleware.ts)
+│  ├─ index.ts                   # client Drizzle (singleton)
+│  └─ schemas.ts                 # tabelas, relações e tipos inferidos
+├─ lib/                          # auth.ts, auth-client.ts, session.ts, utils.ts
+└─ proxy.ts                      # redirecionamento otimista (Next 16; antes middleware.ts)
+tests/                           # Vitest + React Testing Library
 ```
+
+Mutações futuras devem ficar em `src/server/actions/`; hoje esse diretório ainda não existe — não o referencie como código pronto.
 
 ## Convenções
 
 - Server Components por padrão; `"use client"` só quando necessário (player, formulários).
 - Acesso ao banco **apenas** em `src/server/**`, Server Components ou route handlers. Nunca em Client Components.
-- Mutações via Server Actions que chamam `requireSession()` e validam a entrada.
+- Mutações (ao serem implementadas) via Server Actions que chamam `requireSession()` e validam a entrada.
 - Imports com alias `@/`.
 - Sem `any`; derive tipos com `$inferSelect` / `$inferInsert`.
 - Texto da UI em pt-BR; código, nomes e commits em inglês.
@@ -74,8 +88,9 @@ src/
 
 ## Autenticação
 
-- Config do servidor em `src/lib/auth.ts`; `nextCookies()` deve ser o **último** plugin.
-- `proxy.ts` só checa a existência do cookie (não é segurança). A autorização real é `requireSession()` no servidor.
+- Config do servidor em `src/lib/auth.ts`: e-mail/senha e plugin `admin` (campo `role`); `nextCookies()` deve ser o **último** plugin.
+- `proxy.ts` só checa a existência do cookie (não é segurança) em `/library`, `/playlist`, `/settings`, `/admin` e `/profile`. A autorização real é `requireSession()` no servidor.
+- `requireAdmin()` em `src/lib/session.ts` exige `session.user.role === 'admin'` e retorna 404 para evitar revelar a área administrativa.
 - Nunca confie em `userId` vindo do cliente; use `session.user.id`.
 
 ## Roadmap do MVP
@@ -87,7 +102,8 @@ src/
 
 ## Checklist antes de concluir uma tarefa
 
-- [ ] `npm run typecheck` e `npm run lint` passam
+- [ ] `bun run typecheck` e `bun run test` passam
+- [ ] `bun run lint` é executado; se falhar apenas pela incompatibilidade conhecida entre `typescript-eslint@8` e TypeScript 7, registre a limitação do toolchain
 - [ ] Migration gerada se o schema mudou
 - [ ] Nenhum segredo commitado (`.env` ignorado; atualize `.env.example`)
 

@@ -6,20 +6,18 @@ Guia central para agentes de código (e humanos) neste repositório. Ele descrev
 
 Monorepo de portfolio de Davi Franca, gerenciado com **Turborepo** e **Bun workspaces**. Reúne apps full-stack independentes (`apps/*`) e pacotes internos compartilhados (`packages/*`).
 
-| Caminho                      | Pacote                                    | O que é                                                        | Estado                                                                                   |
-| ---------------------------- | ----------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `apps/melodia`               | `melodia`                                 | App de streaming de músicas (Next.js 16, Drizzle, Better Auth) | Em andamento: scaffold + shadcn/ui; sem schema, rotas ou features ainda                  |
-| `packages/eslint-config`     | `@Davifranca-Portfolio/eslint-config`     | Configs ESLint (`base`, `next-js`, `react-internal`)           | Funcional, mas não consumida por nenhum app                                              |
-| `packages/typescript-config` | `@Davifranca-Portfolio/typescript-config` | `base`, `nextjs`, `react-library`, `tanstack-react`            | Funcional                                                                                |
-| `packages/ui`                | `@Davifranca-Portfolio/ui`                | Biblioteca React compartilhada                                 | Stub do starter (`button`, `card`, `code`); config quebrada (ver "Problemas conhecidos") |
-| `packages/shared`            | `@Davifranca-Portfolio/shared`            | Utilitários compartilhados                                     | Stub: `src/formatter.ts` está vazio                                                      |
+| Caminho                      | Pacote                                    | O que é                                                        | Estado                                                                                                       |
+| ---------------------------- | ----------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `apps/melodia`               | `melodia`                                 | App de streaming de músicas (Next.js 16, Drizzle, Better Auth) | Em desenvolvimento: auth, home/player, docs, changelog, roadmap, perfil e admin; catálogo real em construção |
+| `packages/eslint-config`     | `@Davifranca-Portfolio/eslint-config`     | Configs ESLint (`base`, `next-js`, `react-internal`)           | Funcional, mas não consumida pelo `melodia`                                                                  |
+| `packages/typescript-config` | `@Davifranca-Portfolio/typescript-config` | `base`, `nextjs`, `react-library`, `tanstack-react`            | Funcional, mas não consumida pelo `melodia`                                                                  |
 
-Antes de assumir que um app existe, confira `apps/` no disco: o `bun.lock` menciona `streamingly` e `vytra`, mas o código pode não estar na sua cópia.
+Esses são os únicos workspaces registrados no `bun.lock`. O diretório `packages/ui` existe localmente, mas não tem `package.json` nem código versionado (apenas `node_modules/`); `packages/shared` não existe nesta cópia. Não importe `@Davifranca-Portfolio/ui` ou `@Davifranca-Portfolio/shared` como se estivessem disponíveis.
 
 ## Ambiente
 
-- **Node** `>=24`. **Bun** é o gerenciador de pacotes (`devEngines` pede `1.3.14`). Use `bun`, nunca `npm`/`yarn`/`pnpm`, para não gerar lockfiles paralelos.
-- **TypeScript 7** e **ESLint**/**Prettier** conforme `package.json` de cada workspace.
+- **Node** `>=24`. **Bun** é o gerenciador de pacotes: a raiz pede `1.3.14` em `devEngines`, enquanto `apps/melodia` declara `packageManager: bun@1.4.2` (divergência conhecida). Use `bun`, nunca `npm`/`yarn`/`pnpm`, para não gerar lockfiles paralelos.
+- **TypeScript 7** e **ESLint 10** conforme o `package.json` de cada workspace. A combinação atual de `typescript-eslint@8` com TS 7 quebra o lint do app (ver "Problemas conhecidos").
 - Variáveis de ambiente ficam em `.env*` (ignorados pelo git). Cada app que precisar delas deve manter um `.env.example` atualizado. Nunca commite segredos.
 
 ## Comandos
@@ -32,17 +30,18 @@ bun run dev                          # turbo run dev (todos os apps)
 bun run build                        # turbo run build
 bun run lint                         # turbo run lint
 bun run check-types                  # turbo run check-types
+bun run test                         # turbo run test (Vitest nos workspaces com testes)
 bun run format                       # prettier --write "**/*.{ts,tsx,md}"
 
 # Restringir a um workspace (use o nome do pacote)
 bunx turbo run dev --filter=melodia
 bunx turbo run build --filter=melodia
-bunx turbo run check-types --filter=@Davifranca-Portfolio/ui
+bunx turbo run test --filter=melodia
 ```
 
 Pipeline em `turbo.json`: `build` depende de `^build` e cacheia `.next/**` (exceto `cache` e `dev`); `lint` e `check-types` dependem das mesmas tarefas dos pacotes de que dependem; `dev` é persistente e sem cache.
 
-**Importante:** o Turbo só executa uma tarefa em workspaces que tenham o script correspondente no `package.json`. Hoje `apps/melodia` define apenas `dev`, `build`, `start` e `lint`, então `check-types` **não roda nele**. Ao adicionar um app, defina `check-types` (`tsc --noEmit`) e `lint`.
+**Importante:** o Turbo só executa tarefas declaradas em `turbo.json` e scripts existentes no `package.json`. Hoje `bun run check-types` na raiz não executa nada (nenhum workspace define `check-types`), e `bunx turbo run typecheck --filter=melodia` falha porque `typecheck` não é uma task do Turbo. Para checar tipos do app, rode `bun run typecheck` dentro de `apps/melodia`.
 
 ## Estrutura
 
@@ -52,9 +51,7 @@ Pipeline em `turbo.json`: `build` depende de `^build` e cacheia `.next/**` (exce
 │  └─ melodia/               # app Next.js (ver apps/melodia/AGENTS.md)
 ├─ packages/
 │  ├─ eslint-config/         # base.js, next.js, react-internal.js
-│  ├─ typescript-config/     # base.json, nextjs.json, react-library.json, tanstack-react.json
-│  ├─ ui/                    # componentes React compartilhados (exports: ./* -> src/*.tsx)
-│  └─ shared/                # utilitários compartilhados (src/*.ts)
+│  └─ typescript-config/     # base.json, nextjs.json, react-library.json, tanstack-react.json
 ├─ turbo.json
 ├─ package.json              # workspaces: apps/*, packages/*
 └─ bun.lock
@@ -64,7 +61,7 @@ Pipeline em `turbo.json`: `build` depende de `^build` e cacheia `.next/**` (exce
 
 - **Idioma:** texto de UI em pt-BR; código, identificadores e mensagens de commit em inglês. Documentação (README/AGENTS) em pt-BR.
 - **TypeScript estrito**, sem `any`. Prefira derivar tipos a duplicá-los.
-- **Imports:** apps usam o alias `@/` para `src/`. Pacotes internos são importados pelo nome do pacote (`@Davifranca-Portfolio/ui/button`), nunca por caminho relativo atravessando workspaces.
+- **Imports:** apps usam o alias `@/` para `src/`. Se pacotes internos voltarem a existir, importe-os pelo nome do pacote (`@Davifranca-Portfolio/eslint-config/base`), nunca por caminho relativo atravessando workspaces.
 - **Formatação:** Prettier. `apps/melodia/.prettierrc` usa aspas simples, sem vírgula final e `arrowParens: avoid`. Mantenha o estilo do arquivo que você está editando; arquivos gerados por `shadcn` (`src/components/ui/*`) usam aspas duplas e não devem ser reformatados em massa.
 - **Código compartilhado:** só promova algo para `packages/*` quando 2+ apps realmente usarem. Enquanto isso, mantenha dentro do app.
 - **Dependências:** adicione no workspace que usa (`bun add <pkg> --cwd apps/melodia` ou `cd` no workspace). Evite divergência de versão de `react`, `next`, `typescript` e `better-auth` entre apps sem motivo.
@@ -83,20 +80,16 @@ O bloco `<!-- BEGIN:nextjs-agent-rules -->` em `apps/*/AGENTS.md` é escrito e r
 
 ## Problemas conhecidos (corrija ao tocar na área)
 
-Estes pontos foram encontrados na análise do repositório. Não os trate como comportamento intencional:
+Estes pontos foram verificados no estado atual do repositório. Não os trate como comportamento intencional:
 
-1. **Escopo de pacote inconsistente.** Os pacotes se chamam `@Davifranca-Portfolio/*`, mas `packages/ui/tsconfig.json` estende `@repo/typescript-config/react-library.json` e `packages/ui/eslint.config.mjs` importa `@repo/eslint-config/react-internal`. Esses nomes `@repo/*` não existem; os logs em `packages/ui/.turbo/` confirmam falha de `check-types` e `lint`. Correção: trocar para `@Davifranca-Portfolio/...`. Além disso, o export do ESLint config chama-se `./next-js`, não `./next`.
-2. **`packages/shared` sem config de lint.** O script `lint` roda `eslint . --max-warnings 0`, mas não há `eslint.config.*` no pacote (ver `.turbo/turbo-lint.log`). Crie um que reutilize `@Davifranca-Portfolio/eslint-config/base`.
-3. **`exports` do `packages/shared`** usa `"./*": "./src/*.{ts,tsx}"`; chaves `{}` não são globs válidos em `exports`. Prefira `"./*": "./src/*.ts"` (ou separe por extensão, como o `ui` faz).
-4. **Scripts do app divergem do seu `AGENTS.md`.** `apps/melodia/AGENTS.md` cita `typecheck`, `db:generate`, `db:migrate`, `db:push`, `db:studio` e `auth:generate`, e usa `npm run`, mas o `package.json` do app não define nenhum deles. Adicione os scripts (e use `bun run`) antes de depender deles.
-5. **Apps não usam os pacotes internos.** `melodia` tem seu próprio `eslint.config.mjs` (ESLint 9 + `eslint-config-next`) e `tsconfig.json`, sem estender `@Davifranca-Portfolio/*`. Os pacotes compartilhados estão em ESLint 10 e React 19.2.8, enquanto o app usa ESLint 9 e React 19.3.0. Decida conscientemente entre unificar ou manter independente.
-6. **Versões do Bun divergentes:** raiz pede `1.3.14` (`devEngines`) e `apps/melodia` declara `packageManager: bun@1.4.2`.
-7. **Estado do `melodia`:** `src/app/page.tsx` ainda é o template do `create-next-app`; `src/db`, `src/features` e `src/server` estão vazios; `src/proxy.ts`, `src/lib/auth.ts` e o schema descritos no `AGENTS.md` do app ainda não existem. Trate essa estrutura como **alvo de design**, não como código existente. `drizzle.config.ts` aponta para `./src/db/schema/index.ts` (inexistente por enquanto).
-8. **Artefatos no pacote:** o zip analisado continha `node_modules/` e `.next/`. Ambos já estão no `.gitignore`; não os versione.
+1. **Lint do Melodia quebrado pela toolchain.** `bun run lint` falha antes de analisar os arquivos: `eslint-config-next@16.4.5` carrega `typescript-eslint@8.68`, que não suporta TypeScript 7.0. `bun run typecheck` e `bun run test` passam; alinhe as versões do toolchain antes de atribuir a falha ao código do app.
+2. **Checagem de tipos fora do Turbo.** `bun run check-types` não executa tarefa alguma e `bunx turbo run typecheck --filter=melodia` falha. Use `bun run typecheck` no app ou adicione uma task `typecheck` em `turbo.json` (com o script correspondente nos workspaces).
+3. **Bun divergente.** A raiz pede `1.3.14` (`devEngines`) e `apps/melodia` declara `packageManager: bun@1.4.2`.
+4. **Pacotes compartilhados indisponíveis.** `packages/ui` não é workspace versionado (só `node_modules/` local) e `packages/shared` não existe. Os componentes de UI usados pelo app ficam em `apps/melodia/src/components/ui`. Não promova código para `packages/*` sem pelo menos 2 apps consumidores.
 
 ## Checklist antes de concluir uma tarefa
 
-- [ ] `bun run lint` e `bun run check-types` passam para os workspaces afetados (lembre que `melodia` ainda não tem `check-types`; rode `bunx tsc --noEmit` dentro dele até criar o script)
+- [ ] `bun run typecheck` e `bun run test` passam em `apps/melodia`; `bun run lint` é executado e, se falhar apenas pela incompatibilidade TS 7 / `typescript-eslint` conhecida, a limitação é registrada
 - [ ] `bun run build` passa se a mudança toca build, rotas ou config
 - [ ] Migration gerada se o schema do banco mudou (ver `AGENTS.md` do app)
 - [ ] Nenhum segredo commitado; `.env.example` atualizado

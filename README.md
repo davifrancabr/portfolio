@@ -6,9 +6,9 @@ Cada app é independente e resolve um problema de produto diferente, mas todos s
 
 ## Projetos
 
-| Projeto                     | Descrição                                                                                                | Stack principal                                    | Estado                                                                                                                 |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| [**Melodia**](apps/melodia) | Plataforma de streaming de músicas: catálogo, player persistente, playlists, curtidas, histórico e busca | Next.js, Drizzle, Better Auth, shadcn/ui, Recharts | Em desenvolvimento (autenticação, home, player, docs, changelog, roadmap e admin prontos; catálogo real em construção) |
+| Projeto                     | Descrição                                                                                                | Stack principal                                    | Estado                                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [**Melodia**](apps/melodia) | Plataforma de streaming de músicas: catálogo, player persistente, playlists, curtidas, histórico e busca | Next.js, Drizzle, Better Auth, shadcn/ui, Recharts | Em desenvolvimento (autenticação, home, player, docs, changelog, roadmap, perfil e admin prontos; catálogo real em construção) |
 
 ### Melodia
 
@@ -41,22 +41,20 @@ Decisões de projeto que valem destaque: Server Components por padrão, acesso a
 │  └─ melodia/               # app de streaming de músicas
 ├─ packages/
 │  ├─ eslint-config/         # configurações ESLint compartilhadas
-│  ├─ typescript-config/     # tsconfigs base (base, nextjs, react-library, tanstack-react)
-│  ├─ ui/                    # componentes React compartilhados
-│  └─ shared/                # utilitários compartilhados
+│  └─ typescript-config/     # tsconfigs base (base, nextjs, react-library, tanstack-react)
 ├─ AGENTS.md                 # guia para agentes de código e contribuidores
 ├─ turbo.json                # pipeline de tarefas
 └─ package.json              # workspaces: apps/*, packages/*
 ```
 
-Os pacotes em `packages/` são internos (`private`) e usam o escopo `@Davifranca-Portfolio/*`.
+Os pacotes em `packages/` são internos (`private`) e usam o escopo `@Davifranca-Portfolio/*`. Por enquanto são apenas os dois listados acima: `packages/ui` não tem código versionado e `packages/shared` não existe nesta cópia; os componentes de UI do Melodia ficam em `apps/melodia/src/components/ui`.
 
 ## Como rodar
 
 ### Pré-requisitos
 
 - [Node.js](https://nodejs.org/) `>= 24`
-- [Bun](https://bun.sh/) (versão definida em `devEngines`, hoje `1.3.14`)
+- [Bun](https://bun.sh/) (a raiz define `devEngines` `1.3.14`; `apps/melodia` declara `packageManager: bun@1.4.2`)
 - PostgreSQL acessível, para os apps que usam banco
 
 ### Instalação
@@ -83,12 +81,13 @@ O app abre em [http://localhost:3000](http://localhost:3000) por padrão. Cada a
 
 ```bash
 bun run lint          # ESLint nos workspaces que expõem o script
-bun run check-types   # checagem de tipos nos workspaces que expõem o script
+bun run check-types   # Turbo: hoje não executa nenhuma tarefa
+bun run test          # Vitest nos workspaces que expõem o script
 bun run format        # Prettier
 bun run build         # build de produção (cacheado pelo Turborepo)
 ```
 
-Para atuar em um workspace específico, use `--filter` com o nome do pacote, por exemplo `bunx turbo run build --filter=melodia`. O Melodia expõe a checagem de tipos como `typecheck`; rode `bun run typecheck` dentro de `apps/melodia` (ou `bunx turbo run typecheck --filter=melodia`).
+Para atuar em um workspace específico, use `--filter` com o nome do pacote, por exemplo `bunx turbo run build --filter=melodia` ou `bunx turbo run test --filter=melodia`. O Melodia expõe a checagem de tipos como `typecheck`, mas essa task não está registrada no Turbo: rode `bun run typecheck` dentro de `apps/melodia`. O `bun run lint` do app falha atualmente por incompatibilidade entre `typescript-eslint@8` e TypeScript 7; `typecheck` e `test` passam.
 
 ## Princípios
 

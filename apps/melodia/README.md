@@ -9,7 +9,7 @@ Plataforma de streaming de músicas: catálogo, player persistente, playlists, c
 - **Framework:** Next.js 16 (App Router), React 19 com React Compiler
 - **Linguagem:** TypeScript estrito
 - **Banco de dados:** PostgreSQL + Drizzle ORM (`drizzle-orm`, `drizzle-kit`)
-- **Autenticação:** Better Auth (e-mail/senha, username e plugin admin)
+- **Autenticação:** Better Auth (e-mail/senha e plugin `admin`, com papel `admin`)
 - **UI:** Tailwind CSS 4, shadcn/ui (`@base-ui/react`), lucide-react
 - **Estado do player:** Zustand (com persistência)
 - **Gráficos:** Recharts
@@ -17,20 +17,22 @@ Plataforma de streaming de músicas: catálogo, player persistente, playlists, c
 
 ## Funcionalidades
 
-| Área               | Rota                    | Estado                                                      |
-| ------------------ | ----------------------- | ----------------------------------------------------------- |
-| Entrar / cadastrar | `/login`, `/register`   | Funcional, com Better Auth e redirect seguro                |
-| Início             | `/`                     | Interface pronta com dados de demonstração                  |
-| Player persistente | Global (barra inferior) | Funcional: fila, play/pause, seek, volume, shuffle e repeat |
-| Documentação       | `/docs`                 | Funcional: guia pesquisável por categoria e status          |
-| Changelog          | `/changelog`            | Funcional: releases com busca e filtro por tipo de mudança  |
-| Roadmap            | `/roadmap`              | Funcional: fases, progresso, dependências e prioridades     |
-| Administração      | `/admin`                | Funcional: métricas reais do banco, exige papel `admin`     |
-| Biblioteca         | `/library`              | Em construção (placeholder)                                 |
-| Playlist           | `/playlist`             | Em construção (placeholder)                                 |
-| Configurações      | `/settings`             | Em construção (placeholder)                                 |
+| Área               | Rota                          | Estado                                                                                                    |
+| ------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Entrar / cadastrar | `/login`, `/register`         | Funcional, com Better Auth e redirect seguro                                                              |
+| Início             | `/`                           | Interface pronta com dados de demonstração                                                                |
+| Player persistente | Global (barra inferior)       | Funcional: fila, play/pause, seek, volume, shuffle e repeat                                               |
+| Documentação       | `/docs`                       | Funcional: guia pesquisável por categoria e status                                                        |
+| Changelog          | `/changelog`                  | Funcional: releases com busca e filtro por tipo de mudança                                                |
+| Roadmap            | `/roadmap`                    | Funcional: fases, progresso, dependências e prioridades                                                   |
+| Administração      | `/admin`                      | Funcional: métricas reais do banco, exige papel `admin`                                                   |
+| Perfil             | `/profile`, `/profile/[slug]` | Funcional: perfil próprio (com curtidas e histórico) e de outros usuários (playlists e artistas seguidos) |
+| Biblioteca         | `/library`                    | Em construção (placeholder)                                                                               |
+| Playlist           | `/playlist`                   | Em construção (placeholder)                                                                               |
+| Busca              | `/search`                     | Em construção (placeholder)                                                                               |
+| Configurações      | `/settings`                   | Em construção (placeholder)                                                                               |
 
-As rotas de biblioteca, playlist, configurações e administração são protegidas de forma otimista em `src/proxy.ts`; a autorização real acontece no servidor com `requireSession()` / `requireAdmin()`.
+As rotas de biblioteca, playlist, perfil, configurações e administração são protegidas de forma otimista em `src/proxy.ts`; a autorização real acontece no servidor com `requireSession()` / `requireAdmin()`. `/admin` retorna 404 para usuários sem o papel `admin`.
 
 ## Como rodar
 
@@ -79,6 +81,8 @@ Variáveis principais:
 | `BETTER_AUTH_URL`     | URL base do app para o Better Auth     |
 | `NEXT_PUBLIC_APP_URL` | URL pública usada em links e redirects |
 
+`GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` estão reservados para OAuth e não são usados enquanto o provider não for habilitado em `src/lib/auth.ts`.
+
 ### 4. Aplicar as migrations
 
 ```bash
@@ -102,6 +106,8 @@ Abra [http://localhost:3000](http://localhost:3000).
 | `bun run start`       | Servidor de produção (após o build)                    |
 | `bun run lint`        | ESLint                                                 |
 | `bun run typecheck`   | Checagem de tipos com `tsc --noEmit`                   |
+| `bun run test`        | Executa os testes com Vitest (uma vez)                 |
+| `bun run test:watch`  | Executa os testes em modo watch                        |
 | `bun run db:generate` | Gera migration a partir das mudanças no schema         |
 | `bun run db:migrate`  | Aplica as migrations pendentes                         |
 | `bun run db:push`     | Sincroniza o schema direto no banco (apenas dev local) |
@@ -109,32 +115,44 @@ Abra [http://localhost:3000](http://localhost:3000).
 
 > `db:push` nunca deve ser usado em produção: gere e aplique migrations.
 
+## Testes
+
+Os testes ficam em `tests/` e usam Vitest com React Testing Library (configuração em `vitest.config.mts`). Eles cobrem validação e redirect seguro de autenticação, store do player, utilitários de formatação, proxy de rotas protegidas e os filtros de busca da documentação e do changelog.
+
+```bash
+bun run test       # execução única
+bun run test:watch # modo watch durante o desenvolvimento
+```
+
 ## Estrutura
 
 ```text
 src/
 ├─ app/
-│  ├─ (app)/                  # área pública e logada
-│  │  ├─ page.tsx             # início
-│  │  ├─ docs/                # documentação de funcionalidades
-│  │  ├─ changelog/           # histórico de versões
-│  │  ├─ roadmap/             # fases e funcionalidades planejadas
-│  │  ├─ library/             # biblioteca (em construção)
-│  │  ├─ playlist/            # playlist (em construção)
-│  │  ├─ settings/            # configurações (em construção)
-│  │  └─ (dashboard)/admin/   # painel administrativo
-│  ├─ (auth)/                 # login e cadastro
-│  └─ api/auth/[...all]/      # handler do Better Auth
+│  ├─ (app)/                         # área principal ("/")
+│  │  ├─ page.tsx                    # início
+│  │  ├─ (dashboard)/admin/          # painel administrativo
+│  │  ├─ (dashboard)/profile/        # perfil próprio e /profile/[slug]
+│  │  ├─ (docs)/docs/                # documentação de funcionalidades
+│  │  ├─ (docs)/changelog/           # histórico de versões
+│  │  ├─ (docs)/roadmap/             # fases e funcionalidades planejadas
+│  │  ├─ library/                    # biblioteca (em construção)
+│  │  ├─ playlist/                   # playlist (em construção)
+│  │  ├─ search/                     # busca (em construção)
+│  │  └─ settings/                   # configurações (em construção)
+│  ├─ (auth)/                        # login e cadastro
+│  └─ api/auth/[...all]/             # handler do Better Auth
 ├─ components/
-│  ├─ layout/                 # header, temas e navegação
-│  └─ ui/                     # componentes shadcn/ui
-├─ features/<domínio>/        # componentes, hooks e dados por domínio
-├─ server/queries/            # leituras com Drizzle (somente servidor)
+│  ├─ layout/                        # header, temas e navegação
+│  └─ ui/                            # componentes shadcn/ui
+├─ features/<domínio>/               # componentes, hooks e dados por domínio
+├─ server/queries/                   # leituras com Drizzle (somente servidor)
 ├─ db/
-│  ├─ index.ts                # client Drizzle (singleton)
-│  └─ schemas.ts              # tabelas e relações
-├─ lib/                       # auth, auth-client, session e utils
-└─ proxy.ts                   # redirecionamento otimista (Next 16)
+│  ├─ index.ts                       # client Drizzle (singleton)
+│  └─ schemas.ts                     # tabelas, relações e tipos inferidos
+├─ lib/                              # auth, auth-client, session e utils
+└─ proxy.ts                          # redirecionamento otimista (Next 16)
+tests/                               # testes unitários e de componentes (Vitest)
 ```
 
 ## Modelo de dados
@@ -166,5 +184,5 @@ Com o app rodando, a própria interface documenta o produto:
 
 ## Notas
 
-- O `lint` pode falhar ao carregar o parser enquanto a combinação ESLint 10 + `typescript-eslint` 8 não suportar TypeScript 7. É uma limitação do toolchain, não dos arquivos do app.
+- `bun run lint` falha atualmente antes de analisar os arquivos: `eslint-config-next@16.4.5` carrega `typescript-eslint@8.68`, que não suporta TypeScript 7.0. `bun run typecheck` e `bun run test` passam; trate a falha como limitação do toolchain até as versões serem alinhadas.
 - Nunca commite `.env`; mantenha o `.env.example` atualizado.

@@ -11,7 +11,14 @@ export function getSafeRedirect(
   const candidate = Array.isArray(value) ? value[0] : value;
 
   if (!candidate) return fallback;
-  if (!candidate.startsWith('/') || candidate.startsWith('//')) return fallback;
+  if (
+    !candidate.startsWith('/') ||
+    candidate.startsWith('//') ||
+    // Navegadores tratam `\` como `/` em URLs: `/\evil.com` também sairia do site.
+    candidate.startsWith('/\\')
+  ) {
+    return fallback;
+  }
   if (AUTH_ROUTES.some(route => candidate.startsWith(route))) return fallback;
 
   return candidate;
