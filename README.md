@@ -37,6 +37,9 @@ Decisões de projeto que valem destaque: Server Components por padrão, acesso a
 
 ```
 .
+├─ .github/
+│  └─ workflows/
+│     └─ tests.yml           # CI: testes e checagem de tipos
 ├─ apps/
 │  └─ melodia/               # app de streaming de músicas
 ├─ packages/
@@ -88,6 +91,10 @@ bun run build         # build de produção (cacheado pelo Turborepo)
 ```
 
 Para atuar em um workspace específico, use `--filter` com o nome do pacote, por exemplo `bunx turbo run build --filter=melodia` ou `bunx turbo run test --filter=melodia`. O Melodia expõe a checagem de tipos como `typecheck`, mas essa task não está registrada no Turbo: rode `bun run typecheck` dentro de `apps/melodia`. O `bun run lint` do app falha atualmente por incompatibilidade entre `typescript-eslint@8` e TypeScript 7; `typecheck` e `test` passam.
+
+### Integração contínua
+
+O workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) roda em pushes e pull requests para `main` (e pode ser disparado manualmente). Ele instala as dependências com `bun install --frozen-lockfile`, executa `bun run test` (Vitest via Turborepo) e `bun run typecheck` do Melodia. Execuções novas no mesmo ref cancelam as anteriores. O `lint` fica de fora até a incompatibilidade do toolchain ser resolvida.
 
 ## Princípios
 
