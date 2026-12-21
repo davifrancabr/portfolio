@@ -1,5 +1,18 @@
-import { relations } from 'drizzle-orm';
-import { boolean, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { relations, sql } from 'drizzle-orm';
+import { boolean, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+export const uuidPrimaryKey = () =>
+  uuid('id')
+    .primaryKey()
+    .default(sql`uuidv7()`);
+
+export const timestamps = {
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull()
+};
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -76,6 +89,20 @@ export const verification = pgTable(
       .notNull()
   },
   table => [index('verification_identifier_idx').on(table.identifier)]
+);
+
+export const projects = pgTable(
+  'projects',
+  {
+    id: uuidPrimaryKey(),
+    name: text('name').notNull(),
+    description: text('description'),
+    link: text('link').notNull(),
+    image: text('image'),
+    isActive: boolean('is_active').notNull().default(true),
+    ...timestamps
+  },
+  t => [index('projects_idx').on(t.name), index('projects_active_idx').on(t.isActive)]
 );
 
 export const userRelations = relations(user, ({ many }) => ({
