@@ -2,7 +2,6 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import type { Metadata } from 'next';
 import './globals.css';
 
-
 export const metadata: Metadata = {
   title: {
     default: 'Davi França Dev',
@@ -13,8 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html
-      lang="pt-BR">
+    <html lang="pt-BR">
       <body className="min-h-full flex flex-col">
         <TooltipProvider>{children}</TooltipProvider>
       </body>
