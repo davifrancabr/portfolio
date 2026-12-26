@@ -5,6 +5,11 @@ node_modules
 .pnp
 .pnp.js
 .idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
 
 # Local env files
 .env
