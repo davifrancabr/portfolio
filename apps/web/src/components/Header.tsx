@@ -86,6 +86,7 @@ export function Header() {
             </Link>
           ))}
         </section>
+        <ModeToggle />
       </nav>
     </header>
   );
