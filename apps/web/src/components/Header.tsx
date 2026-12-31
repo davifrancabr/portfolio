@@ -80,7 +80,7 @@ export function Header() {
             <Link
               href={nav.href}
               key={nav.id}
-              className="text-md font-semibold text-muted-foreground hover:text-foreground"
+              className="text-md font-semibold text-muted-foreground hover:text-foreground active:font-bold"
             >
               {nav.label}
             </Link>

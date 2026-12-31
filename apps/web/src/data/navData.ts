@@ -17,11 +17,6 @@ export const navLinks: NavLinkProps[] = [
   },
   {
     id: 3,
-    label: 'Redes Sociais',
-    href: '/redes-sociais'
-  },
-  {
-    id: 4,
     label: 'Contato',
     href: '/contato'
   }
